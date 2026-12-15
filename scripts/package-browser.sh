@@ -10,14 +10,18 @@ work=$(mktemp -d "$PWD/dist/.package.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 out="$PWD/dist/stable"
 mkdir -p "$work/bin" "$work/Resources" "$out"
-cargo build --locked --release --bin hostess-codex
-cargo build --locked --release --bin hostess-codex --target x86_64-apple-darwin
-target="${CARGO_TARGET_DIR:-target}"
-lipo -create "$target/release/hostess-codex" "$target/x86_64-apple-darwin/release/hostess-codex" -output "$work/bin/hostess-codex"
-archs=$(lipo -archs "$work/bin/hostess-codex")
-[[ "$archs" == *arm64* && "$archs" == *x86_64* ]]
-codesign --force --sign - --identifier app.hostess.codex "$work/bin/hostess-codex"
-codesign --verify --strict "$work/bin/hostess-codex"
+if [[ -n "${2:-}" ]]; then
+  node scripts/reuse-connector.cjs "$2" "${3:?Missing release tag}" "$work/bin/hostess-codex"
+else
+  cargo build --locked --release --bin hostess-codex
+  cargo build --locked --release --bin hostess-codex --target x86_64-apple-darwin
+  target="${CARGO_TARGET_DIR:-target}"
+  lipo -create "$target/release/hostess-codex" "$target/x86_64-apple-darwin/release/hostess-codex" -output "$work/bin/hostess-codex"
+  archs=$(lipo -archs "$work/bin/hostess-codex")
+  [[ "$archs" == *arm64* && "$archs" == *x86_64* ]]
+  codesign --force --sign - --identifier app.hostess.codex "$work/bin/hostess-codex"
+  codesign --verify --strict "$work/bin/hostess-codex"
+fi
 cp "$work/bin/hostess-codex" "$out/Hostes"
 cp -R node_modules/playwright-core "$work/Resources/"
 # Local Orbit files, profiles, development tools and Codex CLI stay out.

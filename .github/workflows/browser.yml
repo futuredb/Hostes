@@ -8,9 +8,37 @@ concurrency:
   group: stable-browser
   cancel-in-progress: false
 jobs:
-  browser:
+  plan:
     if: github.repository == 'futuredb/Hostes'
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      runner: ${{ steps.native.outputs.runner }}
+      reuse: ${{ steps.native.outputs.reuse }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: native
+        name: Compare native sources with the last published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          # The probe embeds two scripts from Extension at compile time.
+          if [[ "$tag" =~ ^stable-[0-9]+$ ]] && git diff --quiet "refs/tags/$tag" HEAD -- \
+            Cargo.lock Cargo.toml build.rs src tauri.conf.json scripts/update-public-key.hex \
+            Extension/observe.js Extension/workflow.js; then
+            echo "runner=ubuntu-latest" >> "$GITHUB_OUTPUT"
+            echo "reuse=$tag" >> "$GITHUB_OUTPUT"
+          else
+            echo "runner=macos-15" >> "$GITHUB_OUTPUT"
+          fi
+  browser:
+    needs: plan
+    runs-on: ${{ needs.plan.outputs.runner }}
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -19,14 +47,22 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
-      - name: Install build tools
+      - run: npm ci --ignore-scripts
+      - name: Test and package the extension with the verified connector
+        if: needs.plan.outputs.reuse != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.reuse }}
+        run: |
+          node --test Tests/unit/*.test.cjs
+          gh release download "$TAG" -p Hostes.zip -p install.json -D "$RUNNER_TEMP/previous"
+          bash scripts/package-browser.sh "$GITHUB_RUN_NUMBER" "$RUNNER_TEMP/previous" "$TAG"
+      - name: Build a new connector when native sources change
+        if: needs.plan.outputs.reuse == ''
         run: |
           rustup update stable --no-self-update
           rustup default stable
           rustup target add x86_64-apple-darwin
-          npm ci --ignore-scripts
-      - name: Test and build the browser package
-        run: |
           bash Tests/unit.sh
           bash scripts/package-browser.sh "$GITHUB_RUN_NUMBER"
       - name: Sign the tested version
