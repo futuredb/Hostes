@@ -1955,3 +1955,18 @@ dialog::backdrop {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/* On first launch both setup hints may be visible above the composer. */
+.panel:not(.pinned):has(.cli-help:not([hidden])) #chat:has(> .intro) {
+  padding-bottom: clamp(8px, 10dvh - 50px, 30px);
+}
+.panel:has(.cli-help:not([hidden])) #carousel {
+  margin-bottom: clamp(8px, 10dvh - 50px, 30px);
+}
+.panel:has(.cli-help:not([hidden])) #access {
+  padding: 10px 12px;
+}
+.panel:has(.cli-help:not([hidden])) #grant {
+  margin-top: 7px;
+  padding: 6px 10px;
+}
