@@ -22,6 +22,31 @@ const KEY: &str = include_str!("../scripts/update-public-key.hex");
 const HOST: &str = "bin/hostess-codex";
 const META: &str = "hostes.json";
 
+// A browser-launched process must never replace the installed executable.
+// macOS quarantines executables downloaded by the browser. Only the explicit
+// --install command can change the connector or its Playwright resources.
+#[derive(Copy, Clone, PartialEq)]
+enum Package {
+    Install,
+    Browser,
+}
+
+impl Package {
+    fn assets(self) -> (&'static str, &'static str) {
+        match self {
+            // Leave the old whole-package automatic feed unpopulated.
+            Self::Install => ("install.json", "Hostes.zip"),
+            Self::Browser => ("browser.json", "browser.zip"),
+        }
+    }
+    fn target(self, root: &Path) -> PathBuf {
+        match self {
+            Self::Install => root.to_owned(),
+            Self::Browser => root.join("Extension"),
+        }
+    }
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Release {
@@ -52,7 +77,7 @@ impl Release {
         Self::verify(&bytes, &hex::decode(KEY.trim())?)
     }
 
-    fn validate(&self, folder: &Path) -> Result<()> {
+    fn validate(&self, folder: &Path, package: Package) -> Result<()> {
         let manifest: Value =
             serde_json::from_slice(&fs::read(folder.join("Extension/manifest.json"))?)?;
         let original: Value = serde_json::from_str(include_str!("../Extension/manifest.json"))?;
@@ -61,9 +86,14 @@ impl Release {
             || manifest["version_name"] != format!("{} (stable {})", self.version, self.build)
             || !folder.join("Extension/worker.js").is_file()
             || !folder.join("Extension/updates.js").is_file()
-            || !folder.join("Resources/playwright-core/index.js").is_file()
         {
             return Err("Неполный пакет Хостес.".into());
+        }
+        if package == Package::Browser {
+            return Ok(());
+        }
+        if !folder.join("Resources/playwright-core/index.js").is_file() {
+            return Err("В пакете нет Playwright.".into());
         }
         run(Command::new("/usr/bin/codesign")
             .args(["--verify", "--strict"])
@@ -135,7 +165,10 @@ impl Update {
         let lock = File::create(root.join("update.lock"))?;
         lock.try_lock()?;
         let current = root.join("Current");
-        let installed = if current.try_exists()? {
+        let installed = if current.join("Extension").join(META).try_exists()? {
+            Release::read(&current.join("Extension"))?.build
+        } else if current.try_exists()? {
+            // Migration from the first, whole-package release.
             Release::read(&current)?.build
         } else {
             0
@@ -150,16 +183,20 @@ impl Update {
         })
     }
 
-    fn prepare(&self) -> Result<Option<u32>> {
+    fn prepare(&self, package: Package) -> Result<Option<u32>> {
+        let (meta, archive) = package.assets();
         let dir = self.work.path();
-        download("latest/download/hostes.json", &dir.join(META), 4096)?;
+        download(&format!("latest/download/{meta}"), &dir.join(META), 4096)?;
         let r = Release::read(dir)?;
-        if r.build <= self.installed {
+        if r.build < self.installed {
+            return Err("Этот выпуск старее установленного.".into());
+        }
+        if r.build == self.installed && package == Package::Browser {
             return Ok(None);
         }
-        let zip = dir.join("Hostes.zip");
+        let zip = dir.join(archive);
         download(
-            &format!("download/stable-{}/Hostes.zip", r.build),
+            &format!("download/stable-{}/{archive}", r.build),
             &zip,
             32 * 1024 * 1024,
         )?;
@@ -171,18 +208,19 @@ impl Update {
             .args(["-x", "-k"])
             .arg(zip)
             .arg(&next))?;
-        r.validate(&next)?;
-        fs::rename(dir.join(META), next.join(META))?;
+        r.validate(&next, package)?;
+        fs::rename(dir.join(META), next.join("Extension").join(META))?;
         Ok(Some(r.build))
     }
 
-    fn commit(&self) -> Result<()> {
-        let next = self.work.path().join("Next");
+    fn commit(&self, package: Package) -> Result<()> {
+        let next = package.target(&self.work.path().join("Next"));
+        let current = package.target(&self.current);
         if self.installed == 0 {
-            fs::rename(next, &self.current)?;
+            fs::rename(next, current)?;
         } else {
             let from = CString::new(next.as_os_str().as_bytes())?;
-            let to = CString::new(self.current.as_os_str().as_bytes())?;
+            let to = CString::new(current.as_os_str().as_bytes())?;
             // Both directories are on the same volume. A failed swap leaves
             // the active installation intact. The tempdir owns the old tree.
             if unsafe { libc::renamex_np(from.as_ptr(), to.as_ptr(), libc::RENAME_SWAP) } != 0 {
@@ -202,10 +240,8 @@ pub fn install(browser: &str) -> Result<()> {
     };
     let support = support()?;
     let update = Update::open(&support.join("Hostess/Stable"))?;
-    if update.prepare()?.is_some() {
-        update.commit()?;
-    }
-    Release::read(&update.current)?.validate(&update.current)?;
+    update.prepare(Package::Install)?;
+    update.commit(Package::Install)?;
     let dir = support.join(data).join("NativeMessagingHosts");
     fs::create_dir_all(&dir)?;
     let file = NamedTempFile::new_in(&dir)?;
@@ -236,7 +272,7 @@ pub fn check(data: Value, input: &mut impl Read) -> Result<()> {
     if installed > build {
         send(json!({"status":"reload","build":installed}))?;
     } else if installed == build {
-        if let Some(next) = update.prepare()? {
+        if let Some(next) = update.prepare(Package::Browser)? {
             // Re-check the panel after the download, immediately before swap.
             send(json!({"status":"ready","build":next}))?;
             let confirm = read_call(input)?;
@@ -244,7 +280,7 @@ pub fn check(data: Value, input: &mut impl Read) -> Result<()> {
                 && confirm.path == "update/apply"
                 && confirm.data == json!({"build":next})
             {
-                update.commit()?;
+                update.commit(Package::Browser)?;
                 send(json!({"status":"reload","build":next}))?;
             }
         } else {
@@ -287,6 +323,26 @@ mod tests {
     }
 
     #[test]
+    fn background_swap_changes_only_extension() {
+        let root = tempfile::tempdir().unwrap();
+        let mut tx = Update::open(root.path()).unwrap();
+        tx.installed = 1;
+        let next = tx.work.path().join("Next");
+        for (base, version) in [(&tx.current, "old"), (&next, "new")] {
+            fs::create_dir_all(base.join("Extension")).unwrap();
+            fs::create_dir_all(base.join("bin")).unwrap();
+            fs::write(base.join(HOST), version).unwrap();
+            fs::write(base.join("Extension/worker.js"), version).unwrap();
+        }
+        tx.commit(Package::Browser).unwrap();
+        assert_eq!(fs::read(tx.current.join(HOST)).unwrap(), b"old");
+        assert_eq!(
+            fs::read(tx.current.join("Extension/worker.js")).unwrap(),
+            b"new"
+        );
+    }
+
+    #[test]
     fn swap_keeps_current_on_failure_and_serializes_installers() {
         let root = tempfile::tempdir().unwrap();
         let mut tx = Update::open(root.path()).unwrap();
@@ -294,13 +350,13 @@ mod tests {
         let next = tx.work.path().join("Next");
         fs::create_dir(&next).unwrap();
         fs::write(next.join("version"), b"one").unwrap();
-        tx.commit().unwrap();
+        tx.commit(Package::Install).unwrap();
         tx.installed = 1;
-        assert!(tx.commit().is_err());
+        assert!(tx.commit(Package::Install).is_err());
         assert_eq!(fs::read(tx.current.join("version")).unwrap(), b"one");
         fs::create_dir(&next).unwrap();
         fs::write(next.join("version"), b"two").unwrap();
-        tx.commit().unwrap();
+        tx.commit(Package::Install).unwrap();
         assert_eq!(fs::read(tx.current.join("version")).unwrap(), b"two");
         assert_eq!(fs::read(next.join("version")).unwrap(), b"one");
     }

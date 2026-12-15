@@ -40,5 +40,6 @@ test -f "$work/Extension/updates.js"
 test -f "$work/Extension/ui/connection.js"
 test ! -e "$work/Extension/orbit"
 test -f "$work/Resources/playwright-core/index.js"
-(cd "$work" && zip -q -X -r "$work/Hostes.zip" Extension Resources bin)
+(cd "$work" && zip -q -X -r "$work/browser.zip" Extension && zip -q -X -r "$work/Hostes.zip" Extension Resources bin)
+mv "$work/browser.zip" "$out/browser.zip"
 mv "$work/Hostes.zip" "$out/Hostes.zip"

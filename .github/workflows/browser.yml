@@ -42,8 +42,8 @@ jobs:
             echo "A newer push is queued. Skipping this build."
             exit 0
           fi
-          version=$(node -p "require('./dist/stable/hostes.json').version")
+          version=$(node -p "require('./dist/stable/browser.json').version")
           gh release create "stable-$GITHUB_RUN_NUMBER" --target "$GITHUB_SHA" --latest \
             --title "Хостес $version" \
             --notes "Расширение для Dia, Chrome и Chromium. [Установка и автообновления](https://github.com/futuredb/Hostes#install). Codex CLI устанавливается отдельно." \
-            dist/stable/Hostes dist/stable/Hostes.zip dist/stable/hostes.json
+            dist/stable/Hostes dist/stable/Hostes.zip dist/stable/install.json dist/stable/browser.zip dist/stable/browser.json
