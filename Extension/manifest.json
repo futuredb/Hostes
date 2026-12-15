@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Хостес",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "cross_origin_opener_policy": { "value": "same-origin" },
   "cross_origin_embedder_policy": { "value": "require-corp" },
   "content_security_policy": {

@@ -2,9 +2,9 @@
 // Only the worker can submit probes. A page overlay cannot start a job.
 ;(() => {
   if (location.protocol !== 'chrome-extension:') return
-  const missing = 'Не удалось запустить модуль Codex. Установите его для этого браузера и повторите запрос.'
+  const missing = 'Браузер не видит модуль Codex. Подключите Хостес и повторите запрос.'
   const lost = 'Связь с модулем Codex прервалась. Повторите запрос.'
-  const failure = (message = lost) => ({ error: message, reason: 'module' })
+  const failure = (message = lost) => ({ error: message, reason: 'module', unavailable: message === missing })
   if (typeof document !== 'undefined') {
     globalThis.HostessCodex = {
       async request(path, data) {
@@ -86,13 +86,14 @@
   globalThis.HostessCodex = { request }
   const panel = chrome.runtime.getURL('ui/index.html')
   const audio = chrome.runtime.getURL('voice.html')
+  const setup = chrome.runtime.getURL('setup.html')
   const lesson = new Set(['account', 'lesson', 'result', 'cancel', 'observation'])
   const speech = new Set(['voice/start', 'voice/read', 'voice/stop'])
   chrome.runtime.onMessage.addListener((message, sender, reply) => {
     if (message?.kind !== 'codex' || sender.id !== chrome.runtime.id) return
     const url = sender.url?.split(/[?#]/, 1)[0]
     const { path, data } = message
-    if (!(url === panel && lesson.has(path) || (url === panel || url === audio) && speech.has(path))) return
+    if (!(url === setup && path === 'account' || url === panel && lesson.has(path) || (url === panel || url === audio) && speech.has(path))) return
     request(path, data).then(reply, () => reply(failure()))
     return true
   })

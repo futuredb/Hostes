@@ -152,8 +152,8 @@ async function accountState() {
   }
 }
 function verifyAccount() {
-  // The extension lists tabs locally. Codex checks the actual login at
-  // generation time, so switching tabs never starts a process or clears a draft.
+  // The startup CLI check runs separately. Never block the local tab list
+  // or clear a draft when the account is unavailable.
   if (panel) {
     info ??= { apps: [], os: '', ax: false }
     return true
@@ -1237,23 +1237,6 @@ $('disconnect').onclick = async () => {
 }
 if (panel) {
   const chrome = panel.extension || window.chrome
-  if (window.HostessCodex) {
-    $('moduleCheck').hidden = false
-    $('testModule').onclick = async () => {
-      const button = $('testModule')
-      button.disabled = true
-      $('moduleStatus').textContent = 'Проверяю вход…'
-      try {
-        const account = await broker('account')
-        $('moduleStatus').textContent = account.codex
-          ? 'Codex подключён' : 'Войдите в Codex через ChatGPT.'
-      } catch (error) {
-        $('moduleStatus').textContent = error.message
-      } finally {
-        button.disabled = false
-      }
-    }
-  }
   window.HostessNarration?.mountPanel($('panelVoice'), $('voiceSetting'), $('panelVoiceStatus'),
     () => destination?.live && !destination.away && !!lesson?.steps[index], prepareSaved)
   document.querySelector('#home nav').hidden = true

@@ -26,6 +26,9 @@ wait-timeout = "0.2"
 objc2 = "0.6"
 objc2-app-kit = {version = "0.3", default-features = false,features = ["libc","NSRunningApplication","NSWorkspace","NSApplication"]}
 core-foundation-sys = "0.8"
+ring = "0.17.14"
+hex = "0.4"
+libc = "0.2"
 
 [profile.dev]
 debug=0

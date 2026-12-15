@@ -104,7 +104,8 @@ impl Job {
 
 fn route(path: &str, body: &[u8], jobs: &Jobs) -> Value {
     if path == "/account" {
-        return json!({"codex":crate::planner::signed_in()});
+        let cli = crate::planner::cli_status();
+        return json!({"codex":cli == "ready", "cli":cli});
     }
     let mut map = jobs.lock().unwrap();
     match path {

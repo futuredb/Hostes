@@ -11,6 +11,7 @@ const coachFiles = [
   'overlay.js',
 ]
 importScripts('ui/codex.js', 'pinterest.js', 'observe.js', 'workflow.js', 'visit.js', 'computer.js', 'discovery.js')
+importScripts('updates.js')
 const prefs = chrome.storage.session
 const children = new Map()
 const handoff = 'settings-transfer'

@@ -72,7 +72,7 @@ test('parallel chunks keep their request IDs and the port sleeps only after all 
   assert.equal(ports.length,2)
   port.onDisconnect.fire()
   ports[1].onDisconnect.fire()
-  assert.match((await next).error,/установите/i)
+  assert.equal((await next).unavailable,true)
 })
 
 test('a lost host or timeout never automatically resubmits a job or mixes old responses', async () => {
@@ -93,4 +93,18 @@ test('a lost host or timeout never automatically resubmits a job or mixes old re
   controller.abort()
   assert.equal((await probe).reason,'module')
   assert.deepEqual(ports[1].messages.map(m=>m.path),['lesson','probe'])
+})
+
+test('setup can only check the login, no page can trigger an update',async()=>{
+  const {send,sender,ports}=worker()
+  for (const file of ['setup.html','ui/index.html','voice.html']) {
+    await send('update/check',sender(file))
+    await send('update/apply',sender(file))
+  }
+  await send('voice/start',sender('setup.html'))
+  assert.equal(ports.length,0)
+  const answer = new Promise(resolve => send('account',sender('setup.html'),resolve))
+  const {seq} = ports[0].messages[0]
+  ports[0].onMessage.fire({seq,chunk:'{"cli":"missing","codex":false}',more:false})
+  assert.equal((await answer).cli,'missing')
 })

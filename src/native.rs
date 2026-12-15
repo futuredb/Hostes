@@ -1,8 +1,10 @@
 //! Chromium Native Messaging host. No Tauri windows, desktop catalog or HTTP
-//! listener. Only the extension's fixed planner and voice protocol crosses stdio.
+//! listener. Updates use a dedicated short-lived port and a fixed release source.
 #[allow(dead_code)]
 mod planner;
 mod service;
+#[cfg(target_os = "macos")]
+mod updates;
 
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -70,6 +72,14 @@ fn reply(out: &mut impl Write, seq: u32, value: Value) -> io::Result<()> {
 }
 
 fn main() {
+    #[cfg(target_os = "macos")]
+    if std::env::args().nth(1).as_deref() == Some("--install") {
+        if let Err(error) = updates::install(&std::env::args().nth(2).unwrap_or_default()) {
+            eprintln!("Не удалось установить Хостес. {error}");
+            std::process::exit(1);
+        }
+        return;
+    }
     if std::env::args().nth(1).as_deref() != Some(&format!("{ORIGIN}/")) {
         std::process::exit(2);
     }
@@ -77,6 +87,13 @@ fn main() {
     let mut input = io::stdin().lock();
     let mut tasks: Vec<thread::JoinHandle<()>> = Vec::new();
     while let Ok(call) = read_call(&mut input) {
+        #[cfg(target_os = "macos")]
+        if call.path == "update/check" && call.seq == 0 && tasks.is_empty() && service.idle() {
+            if updates::check(call.data, &mut input).is_err() {
+                let _ = reply(&mut io::stdout().lock(), 0, json!({"status":"failed"}));
+            }
+            return;
+        }
         service.expire();
         let seq = call.seq;
         // A probe or a WebRTC handshake must never delay cancellation or

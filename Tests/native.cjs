@@ -11,7 +11,7 @@ async function run() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hostess-native-'))
   const ext = path.join(tmp, 'Extension')
   const profile = path.join(tmp, 'profile')
-  const host = process.env.HOSTESS_NATIVE || path.resolve('target/release/hostess-codex')
+  const host = path.join(tmp,'hostess-codex')
   const id = 'opdalhhchmnanmkhgeccedpbelcblocg'
   const probe = process.env.HOSTESS_LIVE_PROBE === '1'
   let visits = 0
@@ -27,6 +27,7 @@ async function run() {
   })
   let browser
   try {
+    fs.copyFileSync(process.env.HOSTESS_NATIVE || path.resolve('target/release/hostess-codex'), host)
     fs.accessSync(host, fs.constants.X_OK)
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
     fs.cpSync('Extension', ext, {recursive:true})
@@ -61,10 +62,13 @@ async function run() {
     await panel.goto(new URL('ui/index.html',worker.url()).href)
     await page.bringToFront()
     await panel.waitForSelector('#go:enabled')
-    assert.equal(await worker.evaluate(() => hostLaunches),0)
+    await panel.waitForSelector('.cli-help:visible')
+    assert.match(await panel.innerText('.cli-help'), /Подключите Хостес/)
+    assert.equal(await worker.evaluate(() => hostLaunches),1)
+    if (process.env.WO) await panel.screenshot({path:path.join(process.env.WO,'bridge.png')})
     assert.equal(await worker.evaluate(async () => !!(await chrome.alarms.get('hostess-connect'))),false)
     assert.equal(await panel.isVisible('#account'),false)
-    console.log('PASS tabs, chat and composer open with no app, native host, desktop polling or login check')
+    console.log('PASS one startup check, tabs and composer usable without host or desktop polling')
     const goal = probe
       ? 'Найди кнопку «Палитра» в меню «Инструменты». Проверь это меню сам без справки. Покажи путь в два шага. Саму кнопку «Палитра» не нажимай.'
       : 'Проверь на странице и покажи мне подсветкой, где кнопка «Палитра». Только один шаг, сам не нажимай, без справки.'
@@ -84,7 +88,7 @@ async function run() {
     await panel.click('#testModule')
     await panel.waitForSelector('#testModule:enabled')
     const status = await panel.innerText('#moduleStatus')
-    assert.match(status,process.env.HOSTESS_LIVE ? /Codex подключён/ : /Codex подключён|Войдите в Codex/)
+    assert.match(status,process.env.HOSTESS_LIVE ? /Codex подключён/ : /Codex подключён|Войдите в Codex|Установите Codex CLI/)
     if (process.env.WO) {
       await panel.screenshot({path:path.join(process.env.WO,'settings.png')})
       await panel.click('[data-mode=dark]')
@@ -101,7 +105,7 @@ async function run() {
     assert.equal(results[1].accepted,false)
     assert.equal(results[2].error,'voice')
     assert.equal(results[3].ok,true)
-    assert.equal(await worker.evaluate(() => hostLaunches),2)
+    assert.equal(await worker.evaluate(() => hostLaunches),3)
     console.log('PASS native login, concurrent responses, validation, voice routing and cancellation')
     if (probe || process.env.HOSTESS_LIVE === '1') {
       await panel.click('.chat-retry')

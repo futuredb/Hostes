@@ -355,20 +355,47 @@ pub(crate) fn cli() -> Command {
     }
     c
 }
-pub fn signed_in() -> bool {
-    let Ok(o) = cli()
+// Distinguish a missing executable from an account without ChatGPT login.
+// Never return CLI output, paths or credentials to the browser.
+fn check_cli(mut command: Command) -> &'static str {
+    let mut child = match command
         .args(["login", "status"])
         .stdin(Stdio::null())
-        .output()
-    else {
-        return false;
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+    {
+        Ok(child) => child,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return "missing",
+        Err(_) => return "error",
     };
-    o.status.success()
-        && [o.stderr, o.stdout].iter().any(|s| {
-            String::from_utf8_lossy(s)
-                .to_lowercase()
-                .contains("chatgpt")
-        })
+    if !matches!(child.wait_timeout(Duration::from_secs(6)), Ok(Some(_))) {
+        let _ = child.kill();
+        let _ = child.wait();
+        return "error";
+    }
+    let Ok(output) = child.wait_with_output() else {
+        return "error";
+    };
+    let text = String::from_utf8_lossy(&[output.stderr, output.stdout].concat()).to_lowercase();
+    if output.status.success() && text.contains("chatgpt") {
+        "ready"
+    } else if output.status.success()
+        || text.contains("not logged in")
+        || text.contains("not signed in")
+    {
+        "login"
+    } else {
+        "error"
+    }
+}
+
+pub fn cli_status() -> &'static str {
+    check_cli(cli())
+}
+
+pub fn signed_in() -> bool {
+    cli_status() == "ready"
 }
 // Only public tool metadata crosses the bridge. Never forward a CLI line, a
 // search query, reasoning, a snippet or the model's structured answer here.
@@ -544,8 +571,11 @@ pub fn plan_with_activity(
     emit: impl Fn(Value) + Clone + Send + 'static,
 ) -> Result<Lesson> {
     req.validate()?;
-    if !signed_in() {
-        return Err("Откройте Codex и войдите через ChatGPT. Проверьте, доступна ли команда codex login status.".into());
+    match cli_status() {
+        "ready" => {}
+        "missing" => return Err("Установите Codex CLI и повторите запрос.".into()),
+        "login" => return Err("Выполните codex login и войдите через ChatGPT.".into()),
+        _ => return Err("Не удалось проверить Codex CLI. Выполните codex login status.".into()),
     }
     let session = channel.and_then(|c| computer::Session::start(c, emit.clone()));
     let access = if session.is_some() {
@@ -689,6 +719,22 @@ fn generate<T: serde::de::DeserializeOwned>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
+    #[test]
+    fn startup_distinguishes_missing_cli_login_and_failures() {
+        assert_eq!(check_cli(Command::new("/no/such/codex")), "missing");
+        for (script, expected) in [
+            ("echo Logged in using ChatGPT >&2", "ready"),
+            ("echo Not logged in >&2; exit 1", "login"),
+            ("echo Logged in using an API key", "login"),
+            ("echo invalid configuration >&2; exit 1", "error"),
+        ] {
+            let mut command = Command::new("/bin/sh");
+            command.args(["-c", script]);
+            assert_eq!(check_cli(command), expected);
+        }
+    }
+
     #[test]
     fn learning_options_are_typed_and_limited_to_lesson_responses() {
         let mut input = json!({"app":"Маяк","goal":"Познакомь с Traces","answer":"","labels":[],

@@ -1920,3 +1920,38 @@ dialog::backdrop {
 .panel #composer :is(textarea, input)::placeholder {
   color: var(--muted);
 }
+
+.cli-help {
+  margin: 12px 0 0;
+  padding: 12px 14px 8px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: left;
+}
+.cli-help strong { font-weight: 550; font-size: 14px }
+.cli-help p { margin: 3px 0 4px; color: var(--muted); font-size: inherit }
+.cli-help div, .cli-help a, .cli-help button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.cli-help div { justify-content: space-between; flex-wrap: wrap; column-gap: 12px }
+.cli-help a, .cli-help button {
+  font-weight: 500;
+  color: var(--accent);
+  padding: 6px 0;
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+.cli-help :is(a,button):hover { background: none; text-decoration: underline }
+.cli-help svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
