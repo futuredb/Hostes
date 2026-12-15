@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Хостес</title>
+<script src="font.js"></script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div class="brand"><img src="logo.svg" alt="">Хостес</div>
+  <button class="icon" id="newChat" type="button" title="Новый чат" aria-label="Новый чат" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
+  </button>
+  <div id="chatContext" hidden><span id="contextIcon" aria-hidden="true"></span><bdi id="contextTitle"></bdi></div>
+  <span id="step" class="small" hidden></span>
+  <div id="panelActions">
+    <button class="icon" type="button" id="panelVoice" hidden aria-pressed="false" aria-label="Озвучка уроков"></button>
+    <button class="icon" id="settings" type="button" title="Настройки Хостес" aria-label="Настройки Хостес">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+        <path d="M10.3 2h3.4l.6 2.5 1.6.7 2.2-1.4 2.2 2.3L19 8.2l.6 1.6 2.4.6v3.2l-2.4.6-.6 1.6 1.3 2.1-2.2 2.3-2.2-1.4-1.6.7-.6 2.5h-3.4l-.6-2.5-1.6-.7-2.2 1.4-2.2-2.3L5 15.8l-.6-1.6-2.4-.6v-3.2l2.4-.6L5 8.2 3.7 6.1l2.2-2.3 2.2 1.4 1.6-.7Z"/>
+        <circle cx="12" cy="12" r="3.5"/>
+      </svg>
+    </button>
+  </div>
+  <span id="panelVoiceStatus" role="status" hidden></span>
+</header>
+<main id="account" aria-live="polite">
+  <h1 id="accountTitle">Проверяю вход…</h1>
+  <p id="accountHint"></p>
+  <button class="primary" type="button" id="checkAccount" hidden>Проверить вход</button>
+</main>
+<main id="home" hidden>
+  <section id="updateWorker" hidden role="alert">
+    <p class="small">Панель обновилась. Перезагрузите расширение и снова откройте Хостес, чтобы проверять страницы.</p>
+    <button id="reloadWorker" class="link" type="button">Перезагрузить расширение</button>
+  </section>
+  <nav aria-label="Где учиться">
+    <button id="webBtn" aria-pressed="true">В браузере</button>
+    <button id="macBtn" aria-pressed="false">В приложении</button>
+  </nav>
+  <div class="title-row">
+    <h1>Чему хотите научиться?</h1>
+    <button id="refresh" title="Обновить список" aria-label="Обновить список">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-1.5 5M20 4v7h-7"/></svg>
+    </button>
+  </div>
+  <form id="form">
+    <div id="chat" role="log" aria-label="История чата" aria-live="polite" hidden></div>
+    <fieldset id="inputs">
+      <div id="browser">
+        <label for="client">Браузер</label>
+        <select id="client" disabled><option>Ищу браузеры…</option></select>
+        <div id="pages">
+          <label for="tab">Вкладка</label>
+          <select id="tab" disabled><option>Выберите браузер</option></select>
+          <p class="small" id="domain"></p>
+        </div>
+        <section id="access" hidden>
+        <h2>Вкладки и сайты</h2>
+        <p class="small" id="accessCopy">Хостес увидит список вкладок и сможет читать и изменять страницы на всех HTTP- и HTTPS-сайтах, включая localhost. Для урока Codex может проверить интерфейс выбранного сайта.</p>
+        <button id="grant" type="button">Подключить вкладки</button>
+        <button class="link" id="later" type="button" hidden>Позже</button>
+        </section>
+        <section id="connect" hidden>
+          <p class="small" id="connectText"></p>
+          <button id="folder" class="link" type="button">Показать папку расширения</button>
+        </section>
+      </div>
+      <div id="desktop" hidden>
+        <label for="app">Открытое приложение</label>
+        <select id="app"></select>
+        <div class="small" id="permission"></div>
+      </div>
+    </fieldset>
+    <div id="composer">
+      <label for="goal">Задача</label>
+      <textarea id="goal" rows="3" maxlength="550" required placeholder="Что хотите сделать на этой странице?"></textarea>
+      <div id="clarify" hidden>
+        <label id="ask" for="answer"></label>
+        <input id="answer" maxlength="410" autocomplete="off">
+      </div>
+    </div>
+    <button class="primary" id="go" disabled><span>Составить урок</span></button>
+    <button class="link" id="skipVoice" type="button" hidden>Выключить звук</button>
+  </form>
+  <p id="error" role="alert"></p>
+  <p id="reply" role="status" hidden></p>
+</main>
+<section id="tutor" hidden>
+  <button id="voice" type="button" hidden></button>
+  <div class="row">
+    <div id="progress" role="progressbar" aria-label="Прогресс урока" aria-valuemin="0"></div>
+    <button id="exit" type="button" aria-label="Закрыть урок" title="Закрыть урок">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <p id="voiceNotice" role="status" hidden></p>
+  <p id="notice" role="status"></p>
+  <button id="showTab" type="button" class="primary" hidden>Показать во вкладке</button>
+  <section id="stepBody">
+    <div id="stepImage" hidden></div>
+    <div aria-live="polite"><h2 id="action"></h2><p id="why"></p><div id="reading" hidden></div></div>
+    <button id="source" class="link" type="button" hidden></button>
+    <footer><button id="back" type="button">Назад</button><button type="button" id="next">Я сделал</button></footer>
+  </section>
+</section>
+<template id="lessonTile">
+  <article class="lesson-card">
+    <div class="lesson-head">
+      <svg class="lesson-art" aria-hidden="true" viewBox="0 0 58 54" fill="none" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M11 38C3 25 17 27 27 27S47 26 45 15" stroke="currentColor" stroke-width="1.65" stroke-dasharray="1.8 4.2"/>
+        <g transform="rotate(-9 17 15)">
+          <rect x="4" y="5" width="28" height="20" rx="4.5" fill="var(--tour-color)" fill-opacity=".17"/>
+          <rect x="4" y="5" width="28" height="20" rx="4.5" stroke="var(--tour-color)" stroke-width="1.7"/>
+          <path d="M4 11H32M9 8H10M13 8H14" stroke="var(--tour-color)" stroke-width="1.45"/>
+          <rect x="9" y="15" width="10" height="5.5" rx="1.5" fill="var(--tour-color)"/>
+        </g>
+        <path d="M17 18L22 35L25 30L30 35L33 32L28 27L34 26Z" stroke="var(--tile)" stroke-width="3.2" fill="currentColor" paint-order="stroke fill"/>
+        <circle cx="12" cy="42" r="5" stroke="var(--tour-color)" stroke-width="2"/>
+        <circle cx="12" cy="42" r="1.7" fill="var(--tour-color)"/>
+        <path d="M46 4L48.6 11.4L56 14L48.6 16.6L46 24L43.4 16.6L36 14L43.4 11.4Z" fill="var(--tour-color)"/>
+        <path d="M40 36H52M40 42H48" stroke="currentColor" stroke-width="2" opacity=".38"/>
+      </svg>
+      <div class="lesson-copy">
+        <strong dir="auto"></strong>
+        <div class="lesson-meta"></div>
+      </div>
+      <div class="lesson-actions"></div>
+    </div>
+  </article>
+</template>
+<dialog id="prefs" aria-labelledby="prefsTitle">
+  <div class="title-row">
+    <h2 id="prefsTitle">Настройки</h2>
+    <button type="button" id="closePrefs" class="icon" aria-label="Закрыть настройки">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <h3 id="themeTitle">Тема</h3>
+  <div class="themes" role="group" aria-labelledby="themeTitle">
+    <button type="button" data-mode="system">Системная</button>
+    <button type="button" data-mode="light">Светлая</button>
+    <button type="button" data-mode="dark">Тёмная</button>
+  </div>
+  <section id="modelSettings" aria-labelledby="modelsTitle">
+    <h3 id="modelsTitle">Модели</h3>
+    <label>Урок<select id="lessonModel"></select></label>
+    <label>Визуализации<select id="visualModel"></select></label>
+    <div id="moduleCheck" hidden>
+      <span id="moduleStatus" role="status">Вход через ChatGPT</span>
+      <button type="button" class="link" id="testModule">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-1.5 5M20 4v7h-7"/></svg>
+        Проверить вход
+      </button>
+    </div>
+    <p id="modelNotice" role="status"></p>
+  </section>
+  <section id="tabSettings" hidden>
+    <button type="button" id="voiceSetting" role="switch" aria-checked="false" hidden aria-labelledby="voiceLabel" aria-describedby="voiceHint">
+      <span><span id="voiceLabel">Озвучка уроков</span><span id="voiceHint">Codex заранее записывает шаги и подробности голосом ИИ</span></span>
+      <span class="switch-track" aria-hidden="true"></span>
+    </button>
+    <div id="siteSettings" hidden>
+      <button type="button" id="siteGrant" role="switch" aria-checked="false">
+        <span>Доступ к сайту<bdi id="siteHost"></bdi></span>
+        <span class="switch-track" aria-hidden="true"></span>
+      </button>
+      <p id="siteNotice" role="status"></p>
+    </div>
+    <details id="browserAccess">
+      <summary>
+        <span>Вкладки и сайты<span id="prefsText"></span></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </summary>
+      <p>Полный доступ позволяет Хостес видеть список вкладок, читать и менять страницы на всех сайтах HTTP и HTTPS, включая localhost.</p>
+      <div class="access-actions">
+        <button type="button" id="manage"></button>
+        <button type="button" id="disconnect" hidden>Отозвать доступ</button>
+      </div>
+      <p id="prefsNotice" role="status"></p>
+    </details>
+    <details>
+      <summary>
+        Что видит Codex?
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </summary>
+      <p>Codex получает ваш вопрос, домен и заголовок выбранной вкладки. Для урока он может видеть названия вкладок этого сайта, подписи элементов и фрагменты снимков кнопок.</p>
+      <p>Для продолжения Codex получает выбранный формат и до трёх последних вопросов с ответами из этого чата, включая отметки о пройденных уроках.</p>
+      <p>Для схем отдельная модель получает текст выбранных шагов и описание рисунка. У неё нет доступа к вкладке.</p>
+      <p>Если включена озвучка, голосовая модель заранее получает текст шагов и подробностей. Микрофон не используется.</p>
+      <p>Хостес может проверить переходы в отдельном профиле браузера. Данные вводите и подтверждаете вы.</p>
+    </details>
+  </section>
+</dialog>
+<script src="theme.js"></script><script src="access.js"></script><script src="picker.js"></script><script src="visuals.js"></script><script src="steps.js"></script>
+<script src="models.js"></script><script src="dot.js"></script><script src="codex.js"></script><script src="speaker.js"></script><script src="narration.js"></script>
+<script src="chat.js"></script><script src="send-light.js"></script>
+<script src="tab-light.js"></script><script src="panel.js"></script><script src="main.js"></script></body></html>

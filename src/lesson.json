@@ -1,0 +1,38 @@
+{
+ "type":"object","additionalProperties":false,
+ "properties":{
+  "title":{"type":"string"},
+  "text":{"type":"string"},
+  "question":{"type":"string"},
+  "askDepth":{"type":"boolean","description":"Нужно выбрать глубину знакомства в чате перед началом урока."},
+  "nextTopics":{"type":"array","maxItems":3,"items":{
+    "type":"object","additionalProperties":false,
+    "properties":{
+      "target":{"type":"string","maxLength":85,"description":"Точная видимая подпись раздела или элемента из наблюдения."},
+      "question":{"type":"string","maxLength":105,"description":"Новая практическая задача, связанная с пройденным уроком, в форме вопроса от пользователя."}
+    },"required":["target","question"]
+  }},
+  "source":{"type":"string"},
+  "visualMode":{"type":"string","enum":["focused","tour","everyStep","textOnly"]},
+  "steps":{"type":"array","items":{"type":"object","additionalProperties":false,
+    "properties":{
+     "browserTab":{"type":"integer","minimum":0,"maximum":31},
+     "instruction":{"type":"string","description":"Короткая реплика на русском. Для действия — глагол и точное название. Для объяснения — главная мысль. Обычно 3–7 слов, до 95 знаков."},
+     "why":{"type":"string","description":"Одна новая мысль в разговорной форме. Дайте пример, причину, критерий выбора или признак результата. Обычно до 80 знаков, максимум 155. Если получится пересказ заголовка, оставьте пустую строку."},
+     "target":{"type":"string"},
+     "also":{"type":"string","description":"Только перевод той же цели. Для группы оставь пустым."},
+     "relatedTargets":{"type":"array","maxItems":3,"items":{"type":"string","maxLength":100},"description":"Обычно []. Только для общего пояснения соседних элементов на сайте, event=manual. Первая подпись в target, остальные точные label здесь. При одной цели объясняй только её."},
+     "event":{"type":"string","enum":["click","hover","scroll","arrowDown","change","focus","manual"]},
+     "check":{"type":"string"},
+     "component":{"type":"string","enum":["message","tooltip","dialog","context","intro"]},
+     "highlight":{"type":"string","enum":["none","outline","spotlight"]},
+     "challenge":{"type":"string","enum":["direct","context","gesture","relationship","result"]},
+     "details":{"type":"string"},
+     "visual":{"type":"string","enum":["none","vector","flow"]},
+     "keyScreen":{"type":"boolean","description":"Главный шаг экрана. Для него обязательна иллюстрация."},
+     "imageBrief":{"type":"string","description":"Один узнаваемый образ и одно действие, понятные без подписей."},
+     "imageLabels":{"type":"array","description":"По умолчанию []. Только для прямой просьбы подписать предметы на рисунке.","maxItems":2,"items":{"type":"string","maxLength":12}}
+    },"required":["browserTab","instruction","why","target","also","relatedTargets","event","check","component","highlight","challenge","details","visual","keyScreen","imageBrief","imageLabels"]
+   }}
+ },"required":["title","text","question","askDepth","nextTopics","source","visualMode","steps"]
+}

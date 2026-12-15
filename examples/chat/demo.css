@@ -1,0 +1,35 @@
+:root { font: 14px/1.45 'Hostess Geist', sans-serif; background: #111; color: #f1f1f1; color-scheme: dark }
+* { box-sizing: border-box }
+:focus-visible { outline: 2px solid #eee; outline-offset: 1px }
+::selection { background: #ddd; color: #171717 }
+body { margin: 0 auto; min-height: 100dvh; display: grid; grid-template-columns: 254px minmax(340px, 464px); justify-content: center; align-items: center; gap: clamp(32px, 6vw, 96px); padding: 20px 24px }
+h1 { font-size: 26px; line-height: 1.2; letter-spacing: -.035em; font-weight: 630; margin: 0 0 10px }
+p, output { color: #ababab; margin: 0; text-wrap: pretty; line-height: 1.55 }
+nav { margin: 26px 0; display: grid; gap: 2px }
+button, select { font: inherit; cursor: pointer; color: #c2c2c2; border: 0; padding: 9px 12px; border-radius: 9px; text-align: left; background: none; display: flex; align-items: center; gap: 10px }
+nav button[aria-current=true] { background: #2d2d2d; color: #eee; font-weight: 540 }
+nav button[aria-current=true] svg { color: #eee }
+button:hover:enabled { background: #252525; color: white }
+button:active:enabled { transform: scale(.98) }
+button:disabled { opacity: .38; cursor: default }
+svg { stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; width: 18px; height: 18px }
+.playback { border-top: 1px solid #303030; padding-top: 14px; display: flex; justify-content: space-between }
+.playback button { padding: 9px; gap: 7px }
+.playback[data-playing=false] button:not(#replay),
+.playback[data-playing=true] #replay span { display: none }
+.playback[data-playing=false] #replay { color: #eee; font-weight: 530 }
+#pause { min-width: 117px }
+output { display: block; min-height: 42px; font-size: 13px; margin: 8px 0 0 8px }
+iframe { height: clamp(566px, calc(100dvh - 40px), 920px); width: 100%; border: 1px solid #323232; background: #202020; border-radius: 20px; box-shadow: 0 16px 58px #0003 }
+select { display: none }
+@media(max-width: 735px) {
+  body { display: flex; flex-direction: column; padding: 0; gap: 0 }
+  aside { display: grid; grid-template-columns: minmax(0, 1fr) auto; width: 100%; padding: 8px; align-items: center }
+  h1, nav, p, .playback span { display: none }
+  select { display: block; width: 100%; color: #eee; background: #2d2d2d; padding: 8px }
+  .playback { padding: 0; border: none }
+  #pause { min-width: 0 }
+  output { grid-column: 1/-1; min-height: 38px; margin: 4px 4px 0; font-size: 12px }
+  output::before { content: 'Демо · ' }
+  iframe { flex: 1; min-height: 320px; height: auto; border-radius: 0; border: 0 }
+}

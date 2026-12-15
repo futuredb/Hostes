@@ -1,0 +1,41 @@
+html {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  padding: 20px 12px;
+  background: #f2f2f2;
+}
+body,
+body.lesson {
+  width: min(510px, calc(100vw - 24px));
+  min-height: 0;
+  border-radius: 20px;
+  background: white;
+  box-shadow:
+    0 12px 38px #00000014,
+    0 2px 6px #0000000a;
+}
+body:not(.lesson) {
+  padding: 25px 28px 20px;
+}
+body.lesson {
+  width: min(404px, calc(100vw - 24px));
+  background: #f8f8f8;
+}
+@media (max-width: 480px) {
+  body:not(.lesson) {
+    padding: 20px 17px 16px;
+  }
+  #desktop h1 {
+    font-size: 21px;
+  }
+  nav button {
+    font-size: 12px;
+  }
+  .brand {
+    font-size: 17px;
+  }
+}
+html[data-theme='dark'] {
+  background: #121212;
+}

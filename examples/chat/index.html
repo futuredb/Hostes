@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="font.js"></script>
+  <link rel="stylesheet" href="demo.css">
+  <link rel="icon" href="logo.svg">
+  <title>События чата · Хостес</title>
+</head>
+<body>
+  <aside>
+    <h1>События чата</h1>
+    <p>Симуляция без доступа к вашим вкладкам и без запросов к Codex.</p>
+    <nav aria-label="Сценарий"></nav>
+    <select aria-label="Сценарий"></select>
+    <div class="playback">
+      <button id="replay" title="Сначала" aria-label="Сначала">
+        <svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 2 8M4 4v6h6"/></svg>
+        <span>Смотреть сначала</span>
+      </button>
+      <button id="pause">
+        <svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></svg>
+        <span>Пауза</span>
+      </button>
+      <button id="next" title="Следующее событие" aria-label="Следующее событие">
+        <svg viewBox="0 0 24 24"><path d="m5 5 10 7-10 7V5Zm14 0v14"/></svg>
+      </button>
+      <button id="skip" title="К результату" aria-label="К результату">
+        <svg viewBox="0 0 24 24"><path d="m3 6 8 6-8 6V6Zm10 0 8 6-8 6V6Z"/></svg>
+      </button>
+    </div>
+    <output aria-live="polite"></output>
+  </aside>
+  <iframe title="Боковая панель Хостес"></iframe>
+  <script src="demo.js"></script>
+</body></html>

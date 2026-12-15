@@ -1,0 +1,21 @@
+{
+ "type":"object","additionalProperties":false,
+ "properties":{
+  "illustrations":{"type":"array","items":{"type":"object","additionalProperties":false,
+    "properties":{
+     "index":{"type":"integer","minimum":0},
+     "imageBrief":{"type":"string","maxLength":240},
+     "drawing":{"type":"array","minItems":2,"maxItems":40,"items":{
+       "type":"object","additionalProperties":false,
+       "properties":{
+         "shape":{"type":"string","enum":["box","disc","label","line","arrow","curve","area","round","ring","oval","band","contour"]},
+         "points":{"type":"array","minItems":2,"maxItems":50,"items":{"type":"integer","minimum":0,"maximum":288}},
+         "tone":{"type":"string","enum":["primary","secondary","ink","muted","paper","soft","tint","shade"]},
+         "text":{"type":"string","maxLength":12,"description":"Пустая строка, кроме дословной подписи из imageLabels."},
+         "motion":{"type":"string","enum":["still","trace","appear","slide"]}
+       },"required":["shape","points","tone","text","motion"]
+     }}
+    },"required":["index","imageBrief","drawing"]
+   }}
+ },"required":["illustrations"]
+}

@@ -1,0 +1,55 @@
+{
+  "productName": "Хостес",
+  "version": "0.1.0",
+  "identifier": "app.hostess.coach",
+  "build": {
+    "frontendDist": "Extension/ui"
+  },
+  "app": {
+    "macOSPrivateApi": true,
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Хостес",
+        "width": 510,
+        "height": 657,
+        "resizable": false,
+        "center": true,
+        "visible": true
+      },
+      {
+        "label": "ring",
+        "url": "ring.html",
+        "title": "Подсветка",
+        "width": 100,
+        "height": 64,
+        "visible": false,
+        "focus": false,
+        "focusable": false,
+        "resizable": false,
+        "transparent": true,
+        "decorations": false,
+        "shadow": false,
+        "skipTaskbar": true,
+        "alwaysOnTop": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src http://127.0.0.1:41687 ipc: http://ipc.localhost; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "icon": [
+      "icons/icon.png",
+      "icons/icon.ico"
+    ],
+    "macOS": {
+      "minimumSystemVersion": "12.0"
+    },
+    "resources": [
+      "Extension/"
+    ]
+  }
+}

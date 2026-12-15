@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Библиотека шагов · Хостес</title>
+  <script src="../Extension/ui/font.js"></script>
+  <link rel="icon" href="../Extension/ui/logo.svg">
+  <style>
+    * {box-sizing:border-box}
+    body {margin:0;color:#1a1a1a;background:#fff;font:14px/1.45 'Hostess Geist',sans-serif}
+    button,select,summary {cursor:pointer;font:inherit;color:inherit}
+    button {border:0;background:transparent;border-radius:9px;padding:10px 12px;font-weight:550}
+    button:hover {background:#f3f3f3}
+    :focus-visible {outline:2px solid #242424;outline-offset:2px}
+    ::selection {background:#ddd;color:#171717}
+    header {display:flex;align-items:center;gap:10px;padding:14px 24px;border-bottom:1px solid #e4e4e4}
+    header strong {font-size:18px;letter-spacing:-.03em}
+    header span {color:#696969}
+    #restart {display:flex;align-items:center;gap:7px;color:#242424}
+    #states-link{display:block;color:inherit;text-decoration:none;font-weight:550;margin:0 10px 14px}
+    #states-link:hover{text-decoration:underline}
+    #palette {margin-left:auto;display:flex;gap:6px;align-items:center;font-size:13px}
+    #palette label{margin:0 4px 0 0;gap:6px}
+    #colorize{margin:0;accent-color:#222;cursor:pointer}
+    #palette input[type=color]{width:26px;height:26px;padding:0;border-radius:50%;overflow:hidden;border:2px solid white;outline:1px solid #ddd;cursor:pointer}
+    #palette input:disabled{filter:grayscale(1);cursor:default}
+    #palette input::-webkit-color-swatch-wrapper{padding:0}
+    #palette input::-webkit-color-swatch{border:0}
+    #palette input:focus-visible{outline:2px solid #242424}
+    #reason{display:block;margin:0 10px 14px;min-height:36px;color:#616161;line-height:18px;font-size:13px}
+    main {display:grid;grid-template-columns:270px minmax(0,1fr)}
+    aside {padding:23px 18px 16px;border-right:1px solid #e4e4e4;height:calc(100dvh - 69px);overflow:auto;scrollbar-width:thin}
+    h1 {font-size:21px;letter-spacing:-.03em;margin:0 10px 15px}
+    nav {display:grid;gap:3px}
+    nav button {display:flex;align-items:center;text-align:left;gap:12px;padding:7px 10px}
+    nav h2 {font-size:13px;color:#696969;font-weight:500;margin:14px 10px 4px}
+    nav svg {width:17px;color:#696969}
+    nav b {color:#696969;font-weight:500;font-variant-numeric:tabular-nums}
+    button[aria-current] {background:#eaeaea;color:#242424}
+    button[aria-current] b {color:inherit}
+    summary {font-weight:600;padding:14px 0}
+    details {border-top:1px solid #e4e4e4;margin:16px 10px 0}
+    pre {margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 'Hostess Geist',sans-serif}
+    iframe {width:100%;height:calc(100dvh - 69px);border:0;display:block}
+    select {min-width:0;background:white;border:1px solid #dadada;padding:7px 5px;border-radius:8px}
+    #presets {display:none}
+    label {display:flex;align-items:center;justify-content:space-between;font-size:13px;margin:0 0 10px;color:#505050}
+    label select {width:123px;color:#1a1a1a}
+    select:disabled {color:#696969;background:#f8f8f8}
+    #media {appearance:none;width:34px;height:20px;margin:0;cursor:pointer;border-radius:12px;background:#bdbdbd}
+    #media:checked {background:#242424}
+    #media:before {display:block;content:"";width:14px;height:14px;border-radius:50%;background:white;margin:3px}
+    #media:checked:before {margin-left:17px}
+    fieldset {margin:0;padding:0;border:none}fieldset:disabled{opacity:.6}
+    @media(max-width:760px){
+      header {padding:10px 12px}header span,nav {display:none}#restart{font-size:13px;padding:8px 4px}
+      #palette input[type=color]{width:20px;height:20px}#palette{gap:4px}
+      @media(max-width:370px){header strong{display:none}}
+      body {display:grid;height:100dvh;grid-template-rows:auto minmax(0,1fr)}
+      main {grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(330px,1fr)}
+      aside {padding:8px 14px;height:auto;border:0;border-bottom:1px solid #e4e4e4;display:flex;align-items:center;flex-wrap:wrap;column-gap:8px}
+      h1 {font-size:15px;margin:0}#presets {display:block;flex:1;max-width:100%;font-size:13px}
+      #states-link{order:1;margin:0;font-size:13px}
+      #reason {flex-basis:100%;order:1;min-height:auto;margin:6px 0 0}
+      iframe {height:100%}
+      details {order:2;margin:0 8px 0 0;border:none}details[open]{flex-basis:100%}
+      summary {padding:5px 0;color:#606060;font-size:13px}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="../Extension/ui/logo.svg" width="27" height="27" alt=""><strong>Хостес</strong>
+    <span>Учебный пример</span>
+    <div id="palette" role="group" aria-label="Цвета учебного сервиса">
+      <label><input id="colorize" type="checkbox" aria-label="Цвета сервиса" checked><span>Цвета сервиса</span></label>
+      <input id="primary" type="color" value="#5945de" title="Основной цвет" aria-label="Основной цвет">
+      <input id="secondary" type="color" value="#ff8748" title="Дополнительный цвет" aria-label="Дополнительный цвет">
+    </div>
+    <button id="restart"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 2v6h6M3 8a7.3 7.3 0 1 1 .7 6"/></svg>Пройти с начала</button>
+  </header>
+  <main>
+    <aside>
+      <h1>Библиотека шагов</h1>
+      <a id="states-link" href="?states">Все состояния подсказок ↗</a>
+      <output id="reason"></output>
+      <nav aria-label="Примеры"></nav>
+      <select id="presets" aria-label="Выбрать пример"></select>
+      <details id="appearance">
+        <summary>Вид шага</summary>
+        <label>Тема<select id="theme"><option value="system">Системная</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select></label>
+        <fieldset>
+          <label>Карточка<select id="component"><option value="message">Сообщение</option><option value="tooltip">Тултип</option><option value="dialog">Окно</option><option value="context">Длинный текст</option><option value="intro">Большое окно</option></select></label>
+          <label>Подсветка<select id="highlight"><option value="none">Нет</option><option value="outline">Контур</option><option value="spotlight">Затемнение</option></select></label>
+          <label>Цель<select id="state"><option value="ready">Видна</option><option value="missing">Не найдена</option><option value="duplicate">Две цели</option></select></label>
+          <label>Схема<input id="media" type="checkbox"></label>
+        </fieldset>
+      </details>
+      <details><summary>JSON шага</summary><pre></pre></details>
+    </aside>
+    <iframe title="Учебная страница настроек почты"></iframe>
+  </main>
+  <template id="workspace">
+    <meta charset="utf-8">
+    <script src="../Extension/ui/font.js"></script>
+    <style>
+      * {box-sizing:border-box}
+      body {margin:0;padding:clamp(32px,8vh,90px) clamp(20px,7vw,96px);font:15px/1.5 'Hostess Geist',sans-serif;color:#282828;background:#f7f7f7}
+      main {max-width:700px;margin:auto}
+      h1 {font-size:29px;letter-spacing:-.035em;margin:0 0 24px}
+      section {padding:0 24px;background:#fff;border-radius:14px;border:1px solid #e4e4e4}
+      .row,label {display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:84px;padding:17px 0;font-weight:550}
+      .row+*,label+* {border-top:1px solid #eaeaea}
+      small {display:block;margin-top:3px;color:#686868;font-size:13px;font-weight:400}
+      button,input,select {font:inherit;border:0;cursor:pointer}
+      select {background:#f7f7f7;color:inherit;padding:9px 11px;border-radius:8px;font-weight:500;font-size:14px}
+      input {appearance:none;position:relative;flex:none;margin:0;background:#bdbdbd;width:42px;height:24px;border-radius:15px}
+      input::after {content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;background:#fff;border-radius:50%}
+      input:checked {background:#474747}input:checked::after {left:21px}
+      footer {display:flex;align-items:center;justify-content:end;gap:16px;margin-top:24px}
+      button {background:#343434;color:#fff;border-radius:9px;padding:11px 20px;font-size:14px;font-weight:600}
+      button:hover {background:#181818}output{font-size:13px;color:#343434}
+      :focus-visible{outline:2px solid #343434;outline-offset:2px}
+      ::selection{background:#ddd;color:#171717}
+      @media(max-width:560px){body{padding:24px 18px}h1{font-size:24px;margin-bottom:13px}section{padding:0 16px}
+        small{display:none}label,.row{min-height:68px;padding:10px 0;font-size:14px;flex-wrap:wrap}select{font-size:13px}}
+    </style>
+    <main>
+      <h1>Уведомления</h1>
+      <section aria-label="Расписание дайджеста">
+        <label><span>Дайджест<small>Собрать новости в одно письмо</small></span><input type="checkbox" aria-label="Дайджест" id="digest"></label>
+        <label><span>Частота<small>Как часто отправлять письмо</small></span><select id="frequency" aria-label="Частота"><option>Каждый день</option><option>Раз в неделю</option><option>Раз в месяц</option></select></label>
+      </section>
+      <section aria-label="Содержание письма" style="margin-top:18px">
+        <label><span>Комментарии<small>Ответы и упоминания в обсуждениях</small></span><input type="checkbox" checked aria-label="Комментарии"></label>
+        <label><span>Задачи<small>Новые поручения и сроки</small></span><input type="checkbox" aria-label="Задачи"></label>
+      </section>
+      <footer><output></output><button aria-label="Сохранить">Сохранить</button></footer>
+    </main>
+    <script src="../Extension/ui/visuals.js"></script>
+    <script src="../Extension/ui/steps.js"></script>
+    <script src="../Extension/ui/speaker.js"></script>
+    <script src="../Extension/ui/dot.js"></script>
+    <script src="../Extension/ui/narration.js"></script>
+    <script src="../Extension/step-view.js"></script>
+    <script src="../Extension/overlay.js"></script>
+  </template>
+  <template id="states">
+    <style>
+      *{box-sizing:border-box}
+      :root{color-scheme:light;--bg:#fff;--ink:#1a1a1a;--muted:#6d6d72;--line:#e5e5e7;--button:#f3f3f5;--scene:#eceef2}
+      :root.dark{color-scheme:dark;--bg:#141415;--ink:#f7f7f7;--muted:#aaaab0;--line:#343436;--button:#29292c;--scene:#202024}
+      body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 'Hostess Geist',system-ui,sans-serif}
+      :is(button,a){color:inherit;font:inherit;font-weight:500;text-decoration:none;cursor:pointer}
+      button{border:none;background:none;border-radius:8px}
+      :focus-visible{outline:2px solid #786ee8;outline-offset:2px}
+      button:active{transform:scale(.97)}
+      h1,h2,h3,p{margin:0;font-size:inherit}
+      h1,h2{font-weight:600;letter-spacing:-.035em}
+      .wrap{width:min(1480px,100% - 72px);margin:auto}
+      .bar,.tools,.tabs,.caption,.zoom-head,.mode{display:flex;align-items:center;gap:10px}
+      .bar{height:76px}
+      .bar img{border-radius:8px}
+      h1{font-size:20px}
+      .tools{margin-left:auto;gap:16px}
+      .tools a{color:var(--muted);font-size:13px}
+      .tools a:hover{text-decoration:underline}
+      .mode{gap:1px;background:var(--button);border-radius:10px;padding:3px}
+      .mode button{font-size:13px;padding:6px 11px;color:var(--muted)}
+      .mode [aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 4px #0002}
+      .filters{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+      .tabs{overflow:auto;scrollbar-width:none;gap:20px}
+      .tabs a{display:flex;align-items:baseline;gap:5px;padding:12px 0 13px;color:var(--muted);white-space:nowrap;border-bottom:2px solid transparent}
+      .tabs a:hover,.tabs a[aria-current]{color:var(--ink)}
+      .tabs a[aria-current]{border-color:currentColor}
+      .tabs small{font-weight:400;font-size:11px;font-variant-numeric:tabular-nums}
+      section{padding:30px 0 12px}
+      .play{float:right;display:flex;align-items:center;gap:7px;border:1px solid var(--line);padding:8px 12px;margin-top:4px;font-size:13px}
+      .play:hover{background:var(--button)}
+      h2{font-size:18px}
+      .generate{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 6px}
+      .generate input{font:inherit;min-width:185px;flex:1;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px 12px;border-radius:10px}
+      .generate button{padding:9px 14px;background:var(--ink);color:var(--bg)}
+      .generate button:disabled{opacity:.6;cursor:wait}
+      .generate+p+.grid:empty{display:none}
+      .generate+p+.grid .stage{--height:400px}
+      p{color:var(--muted);font-size:13px;margin-top:4px}
+      .grid{display:grid;gap:28px 20px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:19px}
+      .tile{min-width:0;display:flex;flex-direction:column}
+      .caption{gap:4px;margin-bottom:7px}
+      h3{font-size:14px;font-weight:550;flex:1}
+      .index{font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px;min-width:22px}
+      .icon{width:30px;height:30px;display:grid;place-items:center;color:var(--muted)}
+      .icon:hover{color:var(--ink);background:var(--button)}
+      .stage{border-radius:16px;overflow:hidden;position:relative;background:var(--scene);flex:1;min-height:var(--height,286px)}
+      .stage::after{content:"";pointer-events:none;position:absolute;inset:0;border-radius:inherit;border:1px solid #8881}
+      iframe{border:0;display:block;width:100%;height:100%;position:absolute;inset:0}
+      .stage button{position:absolute;inset:0;margin:auto;background:var(--bg);width:160px;height:40px}
+      dialog{width:min(1360px,96vw);height:min(900px,94dvh);background:var(--bg);color:var(--ink);padding:0 14px 14px;border:none;border-radius:20px}
+      dialog[open]{display:flex;flex-direction:column}
+      dialog::backdrop{background:rgb(0 0 0 / .46)}
+      .zoom-head{padding:10px 4px;gap:6px}
+      .zoom-head strong{flex:1;font-weight:550}
+      .zoom-head span{color:var(--muted);font-size:12px}
+      dialog .stage{min-height:0}
+      main{padding-bottom:72px}
+      @media(max-width:1130px){.wrap{width:calc(100% - 32px)}.grid{gap:18px 14px}.tabs{gap:16px}}
+      @media(max-width:1039px){.grid{grid-template-columns:minmax(0,1fr)}.wrap{max-width:800px}}
+      @media(max-width:660px){.tools a,.bar img{display:none}.play{float:none;margin:0 0 14px}.bar{height:62px}h1{font-size:17px}.mode button{font-size:12px;padding:5px 7px}
+        .tools{gap:5px}.tabs{font-size:13px}.wrap{width:calc(100% - 24px)}section{padding-top:20px}
+        .stage{min-height:calc(var(--height,286px) + 112px)}.stage.position{min-height:280px}
+        dialog .stage{min-height:0}.zoom-head span{display:none}}
+      @media(max-width:390px){.bar{flex-wrap:wrap;height:auto;padding:12px 0;gap:6px}h1{font-size:16px}.tools{margin-left:0}}
+    </style>
+    <header class="bar wrap">
+      <img src="../Extension/ui/logo.svg" alt="Хостес" width="27" height="27">
+      <h1>Состояния подсказок</h1>
+      <div class="tools">
+        <a href="steps.html">Пройти урок ↗</a>
+        <div class="mode" aria-label="Тема" role="group">
+          <button value="light" aria-pressed="true">Светлая</button><button value="dark" aria-pressed="false">Тёмная</button>
+        </div>
+      </div>
+    </header>
+    <div class="filters"><nav class="tabs wrap" aria-label="Группы состояний"></nav></div>
+    <main class="wrap"></main>
+    <dialog aria-labelledby="zoom-name">
+      <div class="zoom-head"><strong id="zoom-name"></strong><span></span></div>
+      <div class="stage"></div>
+    </dialog>
+  </template>
+  <template id="state-frame">
+    <meta charset="utf-8">
+    <style>
+      :root{--color-primary:#6659d9;--color-secondary:#e5793a;--panel:white;--text:#232327;--soft:#eeedf9;--secondary:#696971}
+      *{box-sizing:border-box}
+      body{margin:0;background:#e8eaef radial-gradient(#cfd2db 0.7px,transparent .9px) center/15px 15px;
+        color:var(--text);font:14px/1.4 'Hostess Geist',system-ui,sans-serif}
+      body.dark{--panel:#36363c;--text:#fafafa;--soft:#454358;--secondary:#c7c7ca;background-color:#202125;
+        background-image:radial-gradient(#36373c .7px,transparent .9px)}
+      main{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+      main[data-surface=light]{--surface:#f2f3f7;background:var(--surface)}
+      main[data-surface=dark]{--surface:#202125;background:var(--surface)}
+      main>*{pointer-events:auto}
+      main.near{padding-right:335px}
+      main.reverse{padding-left:335px}
+      main.stack{align-items:flex-start;padding:28px 0 0}
+      main.far{align-items:flex-start;justify-content:flex-start;padding:28px}
+      @media(max-width:535px){main.near,main.reverse{padding:22px 0 0;align-items:flex-start}}
+      button,input,select,.block{font:inherit;color:inherit;border:none;border-radius:11px;background:var(--panel);
+        box-shadow:0 1px 3px #0001,0 0 0 1px #3331;padding:12px 15px;white-space:nowrap}
+      button,select{cursor:pointer;font-weight:550}
+      button:hover{box-shadow:0 2px 9px #0002}
+      button:active{transform:scale(.98)}
+      button:disabled{opacity:.5;cursor:default}
+      button.primary{color:#fff;background:var(--color-primary)}
+      input[type=text]{width:150px}
+      input[type=checkbox]{appearance:none;width:46px;height:26px;border-radius:16px;background:#93959d;cursor:pointer;margin:0;padding:3px}
+      input[type=checkbox]::after{content:"";display:block;width:20px;height:20px;border-radius:50%;background:white}
+      input:checked{background:var(--color-primary)}
+      input:checked::after{margin-left:auto}
+      .block{width:148px;padding:14px}
+      button.block{text-align:left;font-weight:400}
+      .block strong{display:block;font-size:20px;letter-spacing:-.6px}
+      .block small{color:var(--secondary);font-size:12px}
+      .bars{height:37px;display:flex;gap:4px;align-items:end;margin-top:8px}
+      .bars i{flex:1;background:var(--color-primary);border-radius:3px 3px 1px 1px}
+      .bars i:not(:last-child){opacity:.4}
+      .menu{display:flex;align-items:center;gap:9px}
+      .menu svg{color:var(--color-primary);width:18px;height:18px}
+      .menu:hover{background:var(--soft)}
+      .list{overflow:auto;height:106px;padding:0 11px;overscroll-behavior:contain;scrollbar-width:thin}
+      .list div{padding:8px 4px;border-bottom:1px solid #8883}
+      .pair{display:grid;gap:10px}
+      .pair h4{font-size:12px;font-weight:550;color:var(--secondary);margin:0 0 6px}
+      @media(max-width:585px){.pair{grid-template-columns:auto auto;gap:16px}}
+      .offscreen{position:absolute;top:160vh;left:20px}
+      .spacer{height:220vh}
+      .spot{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:44px;height:44px;
+        padding:0;border-radius:13px;background:#6557ce;color:white}
+    </style>
+    <main></main>
+    <script src="../Extension/ui/font.js"></script>
+    <script src="../Extension/ui/visuals.js"></script>
+    <script src="../Extension/ui/steps.js"></script>
+    <script src="../Extension/ui/dot.js"></script>
+    <script src="../Extension/ui/narration.js"></script>
+    <script src="../Extension/step-view.js"></script>
+    <script src="../Extension/observe.js"></script>
+    <script src="../Extension/overlay.js"></script>
+  </template>
+  <script src="../Extension/ui/models.js"></script>
+  <script src="steps-demo.js"></script>
+</body>
+</html>

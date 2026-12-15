@@ -1,0 +1,29 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Настройка Хостес</title><script src="ui/font.js"></script>
+<link rel="stylesheet" href="ui/styles.css"></head>
+<body class="setup"><main>
+<header><div class="brand"><img src="ui/logo.svg" alt="">Хостес</div><span class="small">Настройка браузера</span></header>
+<ol class="steps"><li>Расширение</li><li id="accessStep" aria-current="step">Вкладки</li><li id="finishStep">Готово</li></ol>
+<h1 id="accessTitle">Вкладки и сайты</h1>
+<p id="intro">Выберите вкладку в чате. Хостес откроет её и покажет, куда нажать.</p>
+<div class="summary">
+<p>Расширение сможет видеть названия и адреса вкладок, читать и изменять страницы на всех HTTP- и HTTPS-сайтах, включая localhost на любом порту.</p>
+<p>Codex получит вопрос, домен и заголовок. Для урока он может проверить подписи, фрагменты снимка кнопок и заголовки вкладок того же сайта. Приватные вкладки исключены.</p>
+</div>
+<p role="status" id="accessStatus"></p>
+<button class="primary" id="connectTabs">Разрешить доступ к вкладкам и сайтам</button>
+<button class="primary" id="finish" hidden>Готово</button>
+<button class="link" id="skip">Пока только текущая вкладка</button>
+<button class="link" id="revoke" hidden>Отключить доступ к вкладкам и сайтам</button>
+<section id="desktopOptions">
+<button type="button" id="catalog" role="switch" aria-checked="false" aria-describedby="catalogHint">
+  <span>Показывать вкладки в приложении на Mac</span>
+  <span class="switch-track" aria-hidden="true"></span>
+</button>
+<p id="catalogHint" class="small">Для работы в браузере это не требуется. При включении Хостес сможет получать список вкладок через 127.0.0.1.</p>
+<div id="profileOptions" hidden>
+<label for="profile">Название браузера в приложении</label>
+<select id="profile"></select>
+</div>
+</section>
+</main><script src="ui/theme.js"></script><script src="ui/access.js"></script><script src="setup.js"></script></body></html>
